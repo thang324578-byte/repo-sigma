@@ -1,21 +1,36 @@
 #!/usr/bin/env bash
 # scripts/run_host_tests.sh
-# Compiles and executes all present portable C++23 host unit test suites.
+# Compiles (with cached object files) and executes all present portable C++23 host unit test suites.
 
 set -euo pipefail
 
 CXX="${CXX:-clang++}"
+OPT="${OPT:--O1}"
 OUT_DIR="${TMPDIR:-/tmp}/aetherbot_tests"
-mkdir -p "$OUT_DIR"
+OBJ_DIR="$OUT_DIR/obj"
+mkdir -p "$OUT_DIR" "$OBJ_DIR"
 
-CXXFLAGS=(-std=c++23 -Wall -Wextra -Wpedantic "${OPT:--O1}" -Isrc -Itests)
+CXXFLAGS=(-std=c++23 -Wall -Wextra -Wpedantic "$OPT" -Isrc -Itests)
+
+compile_obj() {
+    local src="$1"
+    local key="${src//\//_}"
+    local obj="$OBJ_DIR/${key%.cpp}.o"
+    if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ]; then
+        "$CXX" "${CXXFLAGS[@]}" -c "$src" -o "$obj"
+    fi
+    echo "$obj"
+}
 
 run_suite() {
     local name="$1"
     shift
+    local objs=()
+    for f in "$@"; do
+        objs+=("$(compile_obj "$f")")
+    done
     local bin="$OUT_DIR/$name"
-    echo "=== Building $name ==="
-    "$CXX" "${CXXFLAGS[@]}" "$@" -o "$bin"
+    "$CXX" "${CXXFLAGS[@]}" "${objs[@]}" -o "$bin"
     echo "=== Running $name ==="
     "$bin"
 }
