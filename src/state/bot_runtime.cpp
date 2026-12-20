@@ -3,6 +3,7 @@
 
 #include "state/bot_runtime.hpp"
 
+#include <asp/fs/fs.hpp>
 #include <algorithm>
 #include <cmath>
 

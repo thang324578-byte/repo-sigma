@@ -17,7 +17,7 @@ using namespace geode::prelude;
 
 namespace aether::hooks {
 
-macro::PlayerFullSnapshot capturePlayerSnapshot(const PlayerObject* p) noexcept {
+macro::PlayerFullSnapshot capturePlayerSnapshot(PlayerObject* p) noexcept {
     macro::PlayerFullSnapshot s{};
     if (!p) return s;
     s.x = p->m_position.x;
@@ -73,7 +73,7 @@ void applyPlayerSnapshot(PlayerObject* p, const macro::PlayerFullSnapshot& s) no
     p->m_wasJumpBuffered = s.wasJumpBuffered;
 }
 
-PlayerStateFix capturePlayerFix(const PlayerObject* p, bool dualActive) noexcept {
+PlayerStateFix capturePlayerFix(PlayerObject* p, bool dualActive) noexcept {
     PlayerStateFix f{};
     if (!p) return f;
     f.x = p->m_position.x;

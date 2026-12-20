@@ -11,9 +11,9 @@
 namespace aether::hooks {
 
 // Snapshot helpers shared between PracticeFix, BackstepBuffer, and Trajectory
-macro::PlayerFullSnapshot capturePlayerSnapshot(const PlayerObject* player) noexcept;
+macro::PlayerFullSnapshot capturePlayerSnapshot(PlayerObject* player) noexcept;
 void                      applyPlayerSnapshot(PlayerObject* player, const macro::PlayerFullSnapshot& snap) noexcept;
-PlayerStateFix            capturePlayerFix(const PlayerObject* player, bool dualActive) noexcept;
+PlayerStateFix            capturePlayerFix(PlayerObject* player, bool dualActive) noexcept;
 void                      applyPlayerFix(PlayerObject* player, const PlayerStateFix& fix) noexcept;
 macro::GameStateSnapshot  captureGameStateSnapshot(const GJBaseGameLayer* layer) noexcept;
 void                      applyGameStateSnapshot(GJBaseGameLayer* layer, const macro::GameStateSnapshot& snap) noexcept;
