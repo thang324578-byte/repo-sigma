@@ -1,0 +1,20 @@
+{
+    "geode": "6.1.0",
+    "gd": {
+        "android": "2.209"
+    },
+    "id": "aether.aetherbot",
+    "name": "AetherBot",
+    "version": "v1.0.0",
+    "developer": "aether",
+    "description": "High-accuracy deterministic macro bot with unlocked 3-tier High-TPS (240 to 1M+ TPS), Practice Fix, Multi-Scale Frame Stepper, Trajectory/Hitbox overlays, and touch-first Glass UI for Android.",
+    "tags": ["gameplay", "utility", "interface"],
+    "settings": {
+        "force-safe-mode": {
+            "type": "bool",
+            "name": "Force Safe Mode",
+            "description": "Always keep Auto-Safe Mode engaged regardless of active bot tools.",
+            "default": false
+        }
+    }
+}
