@@ -27,15 +27,16 @@ macro::PlayerFullSnapshot capturePlayerSnapshot(const PlayerObject* p) noexcept 
     s.rotation = p->getRotation();
     s.gravityMod = p->m_gravityMod;
     s.vehicleSize = p->m_vehicleSize;
-    s.slopeAngle = p->m_currentSlope ? p->m_currentSlope->getRotation() : 0.0f;
+    s.slopeAngle = p->m_slopeAngle;
     s.slopeStartTime = p->m_slopeStartTime;
-    s.dashAngle = p->m_dashAngle;
+    s.dashAngle = static_cast<float>(p->m_dashAngle);
     s.isOnSlope = p->m_isOnSlope;
     s.wasOnSlope = p->m_wasOnSlope;
     s.isDashing = p->m_isDashing;
     s.isUpsideDown = p->m_isUpsideDown;
-    s.isHolding = p->m_isHolding;
-    s.hasJustHeld = p->m_hasJustHeld;
+    auto holdIt = p->m_holdingButtons.find(1);
+    s.isHolding = (holdIt != p->m_holdingButtons.end() && holdIt->second);
+    s.hasJustHeld = p->m_holdingLeft || p->m_holdingRight;
     s.isOnGround = p->m_isOnGround;
     s.wasJumpBuffered = p->m_wasJumpBuffered;
 
@@ -44,7 +45,7 @@ macro::PlayerFullSnapshot capturePlayerSnapshot(const PlayerObject* p) noexcept 
     if (p->m_vehicleSize < 0.8f) flags |= state_flags::kMini;
     if (p->m_isOnGround) flags |= state_flags::kOnGround;
     if (p->m_isDashing) flags |= state_flags::kDashing;
-    if (p->m_isHolding) flags |= state_flags::kHolding;
+    if (s.isHolding) flags |= state_flags::kHolding;
     if (p->m_isOnSlope) flags |= state_flags::kOnSlope;
     s.stateFlags = flags;
     return s;
@@ -60,14 +61,14 @@ void applyPlayerSnapshot(PlayerObject* p, const macro::PlayerFullSnapshot& s) no
     p->setRotation(s.rotation);
     p->m_gravityMod = s.gravityMod;
     p->m_vehicleSize = s.vehicleSize;
+    p->m_slopeAngle = s.slopeAngle;
     p->m_slopeStartTime = s.slopeStartTime;
-    p->m_dashAngle = s.dashAngle;
+    p->m_dashAngle = static_cast<double>(s.dashAngle);
     p->m_isOnSlope = s.isOnSlope;
     p->m_wasOnSlope = s.wasOnSlope;
     p->m_isDashing = s.isDashing;
     p->m_isUpsideDown = s.isUpsideDown;
-    p->m_isHolding = s.isHolding;
-    p->m_hasJustHeld = s.hasJustHeld;
+    p->m_holdingButtons[1] = s.isHolding;
     p->m_isOnGround = s.isOnGround;
     p->m_wasJumpBuffered = s.wasJumpBuffered;
 }
@@ -81,12 +82,15 @@ PlayerStateFix capturePlayerFix(const PlayerObject* p, bool dualActive) noexcept
     f.xVelocity = static_cast<float>(p->m_platformerXVelocity);
     f.rotation = p->getRotation();
 
+    auto holdIt = p->m_holdingButtons.find(1);
+    bool holdingJump = (holdIt != p->m_holdingButtons.end() && holdIt->second);
+
     uint16_t flags = 0;
     if (p->m_isUpsideDown) flags |= state_flags::kUpsideDown;
     if (p->m_vehicleSize < 0.8f) flags |= state_flags::kMini;
     if (p->m_isOnGround) flags |= state_flags::kOnGround;
     if (p->m_isDashing) flags |= state_flags::kDashing;
-    if (p->m_isHolding) flags |= state_flags::kHolding;
+    if (holdingJump) flags |= state_flags::kHolding;
     if (p->m_isOnSlope) flags |= state_flags::kOnSlope;
     if (dualActive) flags |= state_flags::kDualActive;
     f.flags = flags;
@@ -227,9 +231,13 @@ void VisualOverlays::renderHitboxes(PlayLayer* playLayer, bool playerDead) {
     float camRight = px + halfViewW;
 
     std::vector<tools::HitboxRect> candidates;
-    if (playLayer->m_activeObjects) {
-        candidates.reserve(static_cast<size_t>(playLayer->m_activeObjectsCount));
-        for (int i = 0; i < playLayer->m_activeObjectsCount; ++i) {
+    size_t activeCount = std::min<size_t>(
+        playLayer->m_activeObjects.size(),
+        static_cast<size_t>(std::max(0, playLayer->m_activeObjectsCount))
+    );
+    if (activeCount > 0) {
+        candidates.reserve(activeCount);
+        for (size_t i = 0; i < activeCount; ++i) {
             GameObject* obj = playLayer->m_activeObjects[i];
             if (!obj || obj->m_isDecoration || obj->m_isDecoration2) continue;
             auto rect = obj->getObjectRect();
@@ -308,7 +316,6 @@ void VisualOverlays::renderTrajectory(PlayLayer* playLayer) {
         auto* shadow = PlayerObject::create(1, 1, playLayer, playLayer->m_objectLayer, false);
         if (!shadow) return;
         applyPlayerSnapshot(shadow, snap);
-        shadow->m_isHolding = holdButton;
         if (holdButton) {
             shadow->pushButton(::PlayerButton::Jump);
         } else {
@@ -339,8 +346,11 @@ void VisualOverlays::renderTrajectory(PlayLayer* playLayer) {
         for (const auto& entry : rt.trajectoryRollback().drainForRestore()) {
             auto* obj = reinterpret_cast<GameObject*>(entry.objectKey);
             if (obj) {
-                obj->m_hasBeenActivated = entry.prevActivatedP1;
-                obj->m_hasBeenActivatedP2 = entry.prevActivatedP2;
+                obj->m_isActivated = entry.prevIsActivated;
+                if (auto* enh = typeinfo_cast<EnhancedGameObject*>(obj)) {
+                    enh->m_activatedByPlayer1 = entry.prevActivatedP1;
+                    enh->m_activatedByPlayer2 = entry.prevActivatedP2;
+                }
             }
         }
         applyGameStateSnapshot(playLayer, gsSnap);
@@ -365,10 +375,17 @@ class $modify(AetherTrajectoryObjectGuard, GameObject) {
     void activateObject() {
         auto& rt = aether::BotRuntime::get();
         if (rt.isInTrajectorySim()) {
+            bool p1 = false;
+            bool p2 = false;
+            if (auto* enh = typeinfo_cast<EnhancedGameObject*>(this)) {
+                p1 = enh->m_activatedByPlayer1;
+                p2 = enh->m_activatedByPlayer2;
+            }
             rt.trajectoryRollback().record(
                 reinterpret_cast<uintptr_t>(this),
-                this->m_hasBeenActivated,
-                this->m_hasBeenActivatedP2
+                this->m_isActivated,
+                p1,
+                p2
             );
             return;
         }
@@ -377,7 +394,7 @@ class $modify(AetherTrajectoryObjectGuard, GameObject) {
 };
 
 class $modify(AetherTrajectoryTriggerGuard, EffectGameObject) {
-    void triggerObject(GJBaseGameLayer* layer, int uniqueID, gd::vector<int> const* remapKeys) {
+    void triggerObject(GJBaseGameLayer* layer, int uniqueID, std::vector<int> const* remapKeys) {
         if (aether::BotRuntime::get().isInTrajectorySim()) {
             return;
         }

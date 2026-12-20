@@ -53,14 +53,9 @@ void BotRuntime::saveConfigToDisk() {
     asp::fs::Path finalPath = dir / "aetherbot_config.cfg";
 
     std::string text = serializeConfigText(m_config);
-    auto fileRes = asp::fs::File::create(tmpPath);
-    if (!fileRes) return;
-    auto file = fileRes.unwrap();
-    if (!file.write(text)) {
-        file.close();
+    if (asp::fs::write(tmpPath, std::string_view(text)).isErr()) {
         return;
     }
-    file.close();
     (void)asp::fs::rename(tmpPath, finalPath);
 }
 
@@ -292,13 +287,17 @@ std::vector<SavedMacroEntry> BotRuntime::listSavedMacros() const {
         auto& entry = entryRes.unwrap();
         if (!entry.isFile()) continue;
 
-        // Geode v6 asp::fs::Path::extension() returns extension WITHOUT leading dot
-        auto extStr = entry.path.extension();
-        auto fmtOpt = formats::formatFromExtension(extStr);
+        // Geode v6 asp::fs::Path::extension() returns std::optional<std::string_view> WITHOUT leading dot
+        auto extOpt = entry.path.extension();
+        if (!extOpt) continue;
+        auto fmtOpt = formats::formatFromExtension(*extOpt);
         if (!fmtOpt) continue;
 
+        auto fnameOpt = entry.path.filename();
+        std::string displayName = fnameOpt ? std::string(fnameOpt->string()) : std::string(entry.path.string());
+
         list.push_back(SavedMacroEntry{
-            .name = std::string(entry.path.filename()),
+            .name = std::move(displayName),
             .path = entry.path,
             .format = *fmtOpt,
         });
@@ -333,17 +332,10 @@ formats::CodecResult<asp::fs::Path> BotRuntime::saveMacroAtomic(
     asp::fs::Path finalPath = dir / (safe + "." + ext);
     asp::fs::Path tmpPath = dir / (safe + "." + ext + ".tmp");
 
-    auto fileRes = asp::fs::File::create(tmpPath);
-    if (!fileRes) {
-        return std::unexpected("failed to open temp file for atomic macro write");
-    }
-    auto file = fileRes.unwrap();
-    if (!file.write(encoded->bytes.data(), encoded->bytes.size())) {
-        file.close();
+    if (asp::fs::write(tmpPath, std::span<const uint8_t>(encoded->bytes)).isErr()) {
         (void)asp::fs::removeFile(tmpPath);
         return std::unexpected("failed writing macro bytes to temp file");
     }
-    file.close();
 
     if (asp::fs::rename(tmpPath, finalPath).isErr()) {
         (void)asp::fs::removeFile(tmpPath);
@@ -355,7 +347,11 @@ formats::CodecResult<asp::fs::Path> BotRuntime::saveMacroAtomic(
 }
 
 formats::CodecResult<void> BotRuntime::loadMacroFromPath(const asp::fs::Path& path) {
-    auto fmtOpt = formats::formatFromExtension(path.extension());
+    auto extOpt = path.extension();
+    if (!extOpt) {
+        return std::unexpected("macro file has no extension");
+    }
+    auto fmtOpt = formats::formatFromExtension(*extOpt);
     if (!fmtOpt) {
         return std::unexpected("unsupported macro extension (expected abm, gdr2, or slc)");
     }
@@ -372,7 +368,9 @@ formats::CodecResult<void> BotRuntime::loadMacroFromPath(const asp::fs::Path& pa
 
     m_macroEngine.loadMacro(std::move(*decoded));
     m_editorModel.bind(&m_macroEngine.mutableMacro());
-    setStatusMessage("Loaded " + std::string(path.filename()));
+    auto fnameOpt = path.filename();
+    std::string displayName = fnameOpt ? std::string(fnameOpt->string()) : std::string(path.string());
+    setStatusMessage("Loaded " + displayName);
     return {};
 }
 

@@ -35,18 +35,27 @@ bool FloatingPill::initWithCallbacks(std::function<void()> onTap, std::function<
     m_visual->setContentSize({kPillSize, kPillSize});
     m_visual->setAnchorPoint({0.5f, 0.5f});
 
-    auto* bg = makeRoundedPanel(
+    m_bgActive = makeRoundedPanel(
         {kPillSize, kPillSize},
         kPillSize * 0.5f,
         palette::kGlassBgDeep,
         palette::kCyanBorder,
         1.4f
     );
-    m_visual->addChild(bg, 0);
+    m_visual->addChild(m_bgActive, 0);
 
-    if (auto* glyph = makeGlassLabel("A", 0.72f, palette::kTextCyan)) {
-        glyph->setPosition({kPillSize * 0.5f, kPillSize * 0.5f});
-        m_visual->addChild(glyph, 1);
+    ccColor4F idleFill = palette::kGlassBgDeep;
+    idleFill.a = 0.30f;
+    ccColor4F idleBorder = palette::kCyanBorder;
+    idleBorder.a = 0.35f;
+    m_bgIdle = makeRoundedPanel({kPillSize, kPillSize}, kPillSize * 0.5f, idleFill, idleBorder, 1.0f);
+    m_bgIdle->setVisible(false);
+    m_visual->addChild(m_bgIdle, 0);
+
+    m_glyph = makeGlassLabel("A", 0.72f, palette::kTextCyan);
+    if (m_glyph) {
+        m_glyph->setPosition({kPillSize * 0.5f, kPillSize * 0.5f});
+        m_visual->addChild(m_glyph, 1);
     }
 
     this->addChild(m_visual);
@@ -84,11 +93,19 @@ void FloatingPill::onExit() {
     CCLayer::onExit();
 }
 
+void FloatingPill::setIdleVisualState(bool idle) {
+    if (m_isIdle == idle) return;
+    m_isIdle = idle;
+    if (m_bgActive) m_bgActive->setVisible(!idle);
+    if (m_bgIdle) m_bgIdle->setVisible(idle);
+    if (m_glyph) m_glyph->setOpacity(idle ? 95 : 255);
+}
+
 void FloatingPill::update(float dt) {
     if (!m_visual || !this->isVisible()) return;
     if (m_dragging) {
         m_idleTimer = 0.0f;
-        m_visual->setOpacity(255);
+        setIdleVisualState(false);
         if (!m_moved && !m_longPressFired) {
             double heldSec = std::chrono::duration<double>(
                 std::chrono::steady_clock::now() - m_pressStart
@@ -103,7 +120,7 @@ void FloatingPill::update(float dt) {
 
     m_idleTimer += dt;
     if (m_idleTimer >= kIdleFadeSec) {
-        m_visual->setOpacity(90); // ~35% translucent when idle
+        setIdleVisualState(true);
     }
 }
 

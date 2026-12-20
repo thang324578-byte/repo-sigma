@@ -69,10 +69,10 @@ class $modify(AetherGameLayer, GJBaseGameLayer) {
         double   m_deferredVisualDt = 0.0;
     };
 
-    float getModifiedDelta(float dt) {
+    double getModifiedDelta(float dt) {
         if (aether::engine::DecimationState::get().isBypassingModifiedDelta()) {
-            this->m_leftOver = 0.0;
-            return dt;
+            this->m_extraDelta = 0.0;
+            return static_cast<double>(dt);
         }
         return GJBaseGameLayer::getModifiedDelta(dt);
     }
@@ -116,17 +116,6 @@ class $modify(AetherGameLayer, GJBaseGameLayer) {
             return;
         }
         GJBaseGameLayer::updateCamera(dt);
-    }
-
-    void updateVisibility(float dt) {
-        auto& ds = aether::engine::DecimationState::get();
-        if (this->m_player1 && ds.shouldSkipVisibility(this->m_player1->getPositionX(), this->m_player1->getPositionY())) {
-            return;
-        }
-        GJBaseGameLayer::updateVisibility(dt);
-        if (this->m_player1) {
-            ds.recordVisibilityRefresh(this->m_player1->getPositionX(), this->m_player1->getPositionY());
-        }
     }
 
     void runSinglePhysicsStep(double stepDt, bool intermediateVisualDecim) {
@@ -369,7 +358,7 @@ class $modify(AetherGameLayer, GJBaseGameLayer) {
         // Refresh camera/visibility once after budget-clamped batch
         if (throttled) {
             GJBaseGameLayer::updateCamera(dt);
-            GJBaseGameLayer::updateVisibility(dt);
+            pl->updateVisibility(dt);
         }
 
         double effSpeed = (stepsPlanned > 0)

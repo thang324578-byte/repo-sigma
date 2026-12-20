@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <sstream>
 
 namespace aether {
@@ -43,6 +44,19 @@ uint32_t computeSubTickDivisor(double targetInputHz) noexcept {
     if (ratio < 1.0) return 1u;
     if (ratio > static_cast<double>(kMaxSubTickDivisor)) return kMaxSubTickDivisor;
     return static_cast<uint32_t>(ratio);
+}
+
+std::string formatFrequencyLabel(double hz) {
+    if (!std::isfinite(hz) || hz < 0.0) hz = 240.0;
+    char buf[32];
+    if (hz >= 1'000'000.0) {
+        std::snprintf(buf, sizeof(buf), "%.1fMHz", hz / 1'000'000.0);
+    } else if (hz >= 1'000.0) {
+        std::snprintf(buf, sizeof(buf), "%.0fkHz", std::floor(hz / 1'000.0));
+    } else {
+        std::snprintf(buf, sizeof(buf), "%.0fHz", std::round(hz));
+    }
+    return buf;
 }
 
 uint64_t resolveStepStride(StepStrideKind kind, double targetTPS) noexcept {

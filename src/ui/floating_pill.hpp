@@ -37,12 +37,17 @@ protected:
 
 private:
     void snapToNearestEdge();
+    void setIdleVisualState(bool idle);
 
     std::function<void()> m_onTap;
     std::function<void()> m_onLongPress;
 
-    cocos2d::CCNode* m_visual = nullptr;
-    bool             m_registered = false;
+    cocos2d::CCNode*     m_visual = nullptr;
+    cocos2d::CCDrawNode* m_bgActive = nullptr;
+    cocos2d::CCDrawNode* m_bgIdle = nullptr;
+    geode::Label*        m_glyph = nullptr;
+    bool                 m_isIdle = false;
+    bool                 m_registered = false;
     bool             m_dragging = false;
     bool             m_moved = false;
     bool             m_longPressFired = false;

@@ -84,18 +84,20 @@ public:
 
             char buf[128];
             if (rt.clock().mode() == TPSMode::InputPrecision) {
-                std::snprintf(buf, sizeof(buf), "%s | T:%llu | 240Hz+%uM | %s",
+                std::string hzLbl = formatFrequencyLabel(240.0 * static_cast<double>(rt.clock().subTickDivisor()));
+                std::snprintf(buf, sizeof(buf), "%s | T:%llu | 240+%s | %s",
                               modeTxt,
                               static_cast<unsigned long long>(rt.clock().currentTick()),
-                              static_cast<unsigned>((240ull * rt.clock().subTickDivisor()) / 1'000'000ull),
+                              hzLbl.c_str(),
                               rt.safeMode().isActive() ? "SAFE" : "OK");
             } else {
+                std::string tpsLbl = formatFrequencyLabel(rt.clock().effectiveTPS());
                 const char* accelTxt = (rt.clock().accelMode() == HighTPSAccelMode::TurboPlayerSubstep) ? "Turbo"
                                      : (rt.clock().accelMode() == HighTPSAccelMode::StrictFullTick) ? "Strict" : "Decim";
-                std::snprintf(buf, sizeof(buf), "%s | T:%llu | %.0f %s%s | %s",
+                std::snprintf(buf, sizeof(buf), "%s | T:%llu | %s %s%s | %s",
                               modeTxt,
                               static_cast<unsigned long long>(rt.clock().currentTick()),
-                              rt.clock().effectiveTPS(),
+                              tpsLbl.c_str(),
                               accelTxt,
                               rt.isCpuThrottled() ? "*" : "",
                               rt.safeMode().isActive() ? "SAFE" : "OK");

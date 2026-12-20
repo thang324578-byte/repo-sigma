@@ -13,13 +13,14 @@ namespace aether::tools {
 
 struct ActivationEntry {
     uintptr_t objectKey = 0;
+    bool      prevIsActivated = false;
     bool      prevActivatedP1 = false;
     bool      prevActivatedP2 = false;
 };
 
 class ActivationRollbackLog {
 public:
-    void record(uintptr_t objectKey, bool prevP1, bool prevP2);
+    void record(uintptr_t objectKey, bool prevIsActivated, bool prevP1, bool prevP2);
     std::vector<ActivationEntry> drainForRestore();
     void clear() noexcept;
     [[nodiscard]] size_t size() const noexcept { return m_entries.size(); }

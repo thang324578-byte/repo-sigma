@@ -8,9 +8,9 @@
 
 namespace aether::tools {
 
-void ActivationRollbackLog::record(uintptr_t objectKey, bool prevP1, bool prevP2) {
+void ActivationRollbackLog::record(uintptr_t objectKey, bool prevIsActivated, bool prevP1, bool prevP2) {
     if (m_seen.insert(objectKey).second) {
-        m_entries.push_back(ActivationEntry{objectKey, prevP1, prevP2});
+        m_entries.push_back(ActivationEntry{objectKey, prevIsActivated, prevP1, prevP2});
     }
 }
 

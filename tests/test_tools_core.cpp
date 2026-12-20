@@ -71,17 +71,19 @@ AETHER_TEST(hitbox_culler_filters_10000_objects_to_camera_window) {
 
 AETHER_TEST(activation_rollback_preserves_original_state_across_multiple_touches) {
     ActivationRollbackLog log;
-    log.record(0x100, false, false);
-    // Second touch after simulated activation must NOT clobber original (false, false)
-    log.record(0x100, true, false);
-    log.record(0x200, true, true);
+    log.record(0x100, false, false, false);
+    // Second touch after simulated activation must NOT clobber original (false, false, false)
+    log.record(0x100, true, true, false);
+    log.record(0x200, true, true, true);
 
     auto entries = log.drainForRestore();
     AETHER_EXPECT_EQ(entries.size(), 2u);
     AETHER_EXPECT_EQ(entries[0].objectKey, uintptr_t{0x100});
+    AETHER_EXPECT_TRUE(!entries[0].prevIsActivated);
     AETHER_EXPECT_TRUE(!entries[0].prevActivatedP1);
     AETHER_EXPECT_TRUE(!entries[0].prevActivatedP2);
     AETHER_EXPECT_EQ(entries[1].objectKey, uintptr_t{0x200});
+    AETHER_EXPECT_TRUE(entries[1].prevIsActivated);
     AETHER_EXPECT_TRUE(entries[1].prevActivatedP1);
     AETHER_EXPECT_TRUE(entries[1].prevActivatedP2);
 

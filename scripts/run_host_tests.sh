@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/run_host_tests.sh
-# Compiles (with cached object files) and executes all present portable C++23 host unit test suites.
+# Compiles (with header-aware object caching) and executes all portable C++23 host unit test suites.
 
 set -euo pipefail
 
@@ -11,15 +11,26 @@ OBJ_DIR="$OUT_DIR/obj"
 mkdir -p "$OUT_DIR" "$OBJ_DIR"
 
 CXXFLAGS=(-std=c++23 -Wall -Wextra -Wpedantic "$OPT" -Isrc -Itests)
+LDFLAGS=()
+if [ "$(uname -o 2>/dev/null || true)" = "Android" ]; then
+    LDFLAGS+=(-Wl,--threads=1)
+fi
 
+LAST_OBJ=""
 compile_obj() {
     local src="$1"
     local key="${src//\//_}"
     local obj="$OBJ_DIR/${key%.cpp}.o"
+    local need=0
     if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ]; then
+        need=1
+    elif [ -n "$(find src tests -name '*.hpp' -newer "$obj" -print -quit 2>/dev/null)" ]; then
+        need=1
+    fi
+    if [ "$need" -eq 1 ]; then
         "$CXX" "${CXXFLAGS[@]}" -c "$src" -o "$obj"
     fi
-    echo "$obj"
+    LAST_OBJ="$obj"
 }
 
 run_suite() {
@@ -27,7 +38,8 @@ run_suite() {
     shift
     local objs=()
     for f in "$@"; do
-        objs+=("$(compile_obj "$f")")
+        compile_obj "$f"
+        objs+=("$LAST_OBJ")
     done
     local bin="$OUT_DIR/$name"
     local need_link=0
@@ -36,7 +48,7 @@ run_suite() {
         [ "$o" -nt "$bin" ] && need_link=1
     done
     if [ "$need_link" -eq 1 ]; then
-        "$CXX" "${CXXFLAGS[@]}" -Wl,--threads=1 "${objs[@]}" -o "$bin"
+        "$CXX" "${CXXFLAGS[@]}" "${LDFLAGS[@]}" "${objs[@]}" -o "$bin"
     fi
     echo "=== Running $name ==="
     "$bin"

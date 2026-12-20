@@ -50,9 +50,10 @@ struct BotConfig {
     float            pillPosY = -1.0f;
 };
 
-BotConfig sanitizeConfig(BotConfig cfg) noexcept;
-uint64_t  resolveStepStride(StepStrideKind kind, double targetTPS) noexcept;
-uint32_t  computeSubTickDivisor(double targetInputHz) noexcept;
+BotConfig   sanitizeConfig(BotConfig cfg) noexcept;
+uint64_t    resolveStepStride(StepStrideKind kind, double targetTPS) noexcept;
+uint32_t    computeSubTickDivisor(double targetInputHz) noexcept;
+std::string formatFrequencyLabel(double hz);
 
 std::string serializeConfigText(const BotConfig& cfg);
 BotConfig   parseConfigText(std::string_view text);

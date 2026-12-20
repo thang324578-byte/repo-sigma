@@ -19,8 +19,8 @@ void detachOverlayFromPlayLayer(PlayLayer* playLayer);
 } // namespace aether::ui
 
 class $modify(AetherPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         auto& rt = aether::BotRuntime::get();
         rt.setActivePlayLayer(this);
@@ -132,6 +132,17 @@ class $modify(AetherPlayLayer, PlayLayer) {
             }
         }
         PlayLayer::removeCheckpoint(first);
+    }
+
+    void updateVisibility(float dt) {
+        auto& ds = aether::engine::DecimationState::get();
+        if (this->m_player1 && ds.shouldSkipVisibility(this->m_player1->getPositionX(), this->m_player1->getPositionY())) {
+            return;
+        }
+        PlayLayer::updateVisibility(dt);
+        if (this->m_player1) {
+            ds.recordVisibilityRefresh(this->m_player1->getPositionX(), this->m_player1->getPositionY());
+        }
     }
 
     void updateProgressbar() {

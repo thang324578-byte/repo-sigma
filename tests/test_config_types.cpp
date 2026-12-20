@@ -69,4 +69,12 @@ AETHER_TEST(config_text_serialization_roundtrip) {
     AETHER_EXPECT_NEAR(parsed.uiOpacity, 0.85, 1e-5);
 }
 
+AETHER_TEST(format_frequency_label_handles_hz_khz_mhz) {
+    AETHER_EXPECT_TRUE(aether::formatFrequencyLabel(240.0) == "240Hz");
+    AETHER_EXPECT_TRUE(aether::formatFrequencyLabel(10'080.0) == "10kHz");
+    AETHER_EXPECT_TRUE(aether::formatFrequencyLabel(248'000.0) == "248kHz");
+    AETHER_EXPECT_TRUE(aether::formatFrequencyLabel(1'000'080.0) == "1.0MHz");
+    AETHER_EXPECT_TRUE(aether::formatFrequencyLabel(10'000'000.0) == "10.0MHz");
+}
+
 AETHER_TEST_MAIN()
