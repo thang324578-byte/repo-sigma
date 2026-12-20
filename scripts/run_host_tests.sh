@@ -30,7 +30,14 @@ run_suite() {
         objs+=("$(compile_obj "$f")")
     done
     local bin="$OUT_DIR/$name"
-    "$CXX" "${CXXFLAGS[@]}" "${objs[@]}" -o "$bin"
+    local need_link=0
+    [ ! -f "$bin" ] && need_link=1
+    for o in "${objs[@]}"; do
+        [ "$o" -nt "$bin" ] && need_link=1
+    done
+    if [ "$need_link" -eq 1 ]; then
+        "$CXX" "${CXXFLAGS[@]}" -Wl,--threads=1 "${objs[@]}" -o "$bin"
+    fi
     echo "=== Running $name ==="
     "$bin"
 }
