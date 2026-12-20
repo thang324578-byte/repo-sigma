@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "macro/macro_types.hpp"
+
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Label.hpp>
 
@@ -22,7 +24,7 @@ private:
     static const char* strideShortLabel(aether::StepStrideKind kind) noexcept;
 
     cocos2d::CCNode* m_panel = nullptr;
-    CCMenu*          m_menu = nullptr;
+    cocos2d::CCMenu* m_menu = nullptr;
     bool             m_lastDualState = false;
     bool             m_lastPlatformerState = false;
     bool             m_lastDockLeft = false;

@@ -198,19 +198,19 @@ private:
 AetherOverlayLayer* g_activeOverlay = nullptr;
 } // namespace
 
+void detachOverlayFromPlayLayer(PlayLayer*) {
+    if (g_activeOverlay) {
+        g_activeOverlay->removeFromParent();
+        g_activeOverlay = nullptr;
+    }
+}
+
 void attachOverlayToPlayLayer(PlayLayer* playLayer) {
     detachOverlayFromPlayLayer(playLayer);
     if (!playLayer) return;
     g_activeOverlay = AetherOverlayLayer::create();
     if (g_activeOverlay) {
         playLayer->addChild(g_activeOverlay, kOverlayZOrder);
-    }
-}
-
-void detachOverlayFromPlayLayer(PlayLayer*) {
-    if (g_activeOverlay) {
-        g_activeOverlay->removeFromParent();
-        g_activeOverlay = nullptr;
     }
 }
 
