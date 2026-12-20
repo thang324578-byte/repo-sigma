@@ -1,0 +1,6 @@
+build/
+.superpowers/
+*.geode
+*.tmp
+.DS_Store
+.ag_buf.txt
